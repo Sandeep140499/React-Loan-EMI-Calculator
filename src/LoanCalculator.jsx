@@ -1,0 +1,11 @@
+import React, {useState} from 'react';
+import {calculateEMI, validate} from './emi.js';
+const defaults = {amount:'500000',rate:'8.5',tenure:'5'};
+const fields = [{key:'amount',label:'Loan amount (₹)',step:'0.01',min:0.01,max:1e9},{key:'rate',label:'Annual interest rate (%)',step:'any',min:0,max:100},{key:'tenure',label:'Loan tenure (years)',step:1,min:1,max:50}];
+const money = value => new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:2}).format(value);
+export default function LoanCalculator(){
+ const [values,setValues] = useState(defaults);
+ const errors = validate(values);
+ const result = Object.keys(errors).length ? null : calculateEMI(values);
+ return <main><header><span className="eyebrow">FINANCIAL TOOLS / 01</span><h1>Loan EMI calculator</h1><p>Plan your monthly payments before you borrow.</p></header><section className="panel"><form noValidate onSubmit={e=>e.preventDefault()}><h2>Loan details</h2>{fields.map(({key,label,...attrs})=><div className="field" key={key}><label htmlFor={key}>{label}</label><input {...attrs} required id={key} type="number" value={values[key]} onChange={e=>setValues(prev=>({...prev,[key]:e.target.value}))} aria-invalid={!!errors[key]} aria-describedby={errors[key]?`${key}-error`:undefined}/>{errors[key]&&<small id={`${key}-error`} role="alert">{errors[key]}</small>}</div>)}<button type="button" onClick={()=>setValues({...defaults})}>Reset values</button></form><section className="results" aria-live="polite"><h2>Repayment summary</h2>{result?<><p className="muted">Monthly EMI</p><div className="emi">{money(result.emi)}</div><div className="bar" role="img" aria-label={`Principal ${Math.round(Number(values.amount)/result.total*100)} percent of total repayment`}><span style={{width:`${Number(values.amount)/result.total*100}%`}}/></div><div className="legend"><span>● Principal</span><span>● Interest</span></div><dl><div><dt>Principal amount</dt><dd>{money(Number(values.amount))}</dd></div><div><dt>Total interest</dt><dd>{money(result.interest)}</dd></div><div><dt>Total repayment</dt><dd>{money(result.total)}</dd></div></dl></>:<p>Enter valid loan details to see your repayment estimate.</p>}</section></section><footer>Estimates assume a fixed interest rate and monthly payments. Fees and taxes are excluded.</footer></main>;
+}
